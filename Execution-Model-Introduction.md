@@ -55,7 +55,7 @@ Once the user coded their logic using ParSeq Task and ran with Engine, this asks
  
 Internally, after tasks are passed to ParSeq Engine, the Engine generates a [Context](https://javadoc.io/static/com.linkedin.parseq/parseq/4.0.1/com/linkedin/parseq/Context.html) and initializes a [PlanContext](https://javadoc.io/doc/com.linkedin.parseq/parseq/latest/com/linkedin/parseq/internal/PlanContext.html) as part of Context. The engine then runs the Task with Context. The Context manages the lifecycle effect of Task such as cancellation, side-effect, and "runAfter" order relationship between tasks.
  
-All Tasks created and executed as a consequence of invocation of `Engine.run()` belong to one "Plan" what is physically reflected as belonging to one PlanContext and being executed by single [SerialExecutor](https://javadoc.io/static/com.linkedin.parseq/parseq/4.0.1/com/linkedin/parseq/internal/SerialExecutor.html). As a consequence (as designed) all Tasks are executed sequentially.
+All Tasks created and executed as a consequence of invocation of `Engine.run()` belong to one "Plan" which is physically reflected as belonging to one PlanContext and being executed by a single [SerialExecutor](https://javadoc.io/static/com.linkedin.parseq/parseq/4.0.1/com/linkedin/parseq/internal/SerialExecutor.html). As a consequence (as designed) all Tasks are executed sequentially.
  
 The actual execution of the task is carried out by the SerialExecutor initialized in the Plan. SerialExecutor is an abstraction that makes sure that all Runnables submitted to it are executed sequentially. It has its own queue and a reference to underlying j.u.c.Executor. There might be many SerialExecutors running in parallel and one SerialExecutor might continue to be executed on different threads but all Runnables submitted to one SerialExecutor are executed sequentially. SerialExecutor submits itself for execution to the underlying Executor.
  
@@ -126,7 +126,7 @@ Task<String> task3 = task2.recover(() -> Systems.out.println("TimedOut"));
 task3 = fetchByUrl("https://www.google.com").withTimeOut(10).recover(() -> System.out.println("TimedOut"));
 ```
  
-Three tasks, `task1`, `task2`, `task3` are created, no matter whether explicitly named. But one simply need to pass `task3` to the engine, i.e. run `engine.run(task3)`
+Three tasks, `task1`, `task2`, `task3` are created, no matter whether explicitly named. But one simply needs to pass `task3` to the engine, i.e. run `engine.run(task3)`
 The tasks might not be handled in the same way when results returned or exceptions happened. For example, when the timeout happens, `task1` is considered `cancelled`, `task2` is considered failed with `TimeoutException` and `task3` is considered completed.
  
 **Last, for transformation such as `.map()`, it is quite similar although slightly different in implementation, e.g.**

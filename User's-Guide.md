@@ -1,29 +1,32 @@
 <a name="toc"></a>
-* [Getting ParSeq](#getting-parseq)
-* [Key Concepts](#key-concepts)
-* [Creating an Engine](#creating-an-engine)
-    * [A Note about Rejection Policies](#note-about-rejection-policies)
-* [Creating and Running Tasks](#creating-and-running-tasks)
-    * [Transforming Tasks](#transforming-tasks)
-    * [Composing Tasks](#composing-tasks)
-        * [Parallel Composition](#parallel-composition)
-        * [Sequential Composition](#sequential-composition)
-* [Handling Errors](#handling-errors)
-* [Using Timeouts](#using-timeouts)
-* [Cancelling](#cancelling)
-    * [Automatic Cancellation](#automatic-cancellation)
-* [Retrying](#retrying)
-    * [Retry Examples](#retry-examples)
-    * [Error classification](#error-classification)
-    * [Termination policies](#termination-policies)
-    * [Backoff policies](#backoff-policies)
-* [Tracing](#tracing)
-* [Execution monitoring](#monitoring)
-* [Unit Testing](#unit-testing)
-* [Integrating with ParSeq](#integrating-with-parseq)
-    * [Integrating Asynchronous API](#integrating-anyc-API)
-    * [Integrating Blocking API](#integrating-blocking-API)
-    * [Integrating Completion Stage](#integrating-completion-stage)
+- [Key Concepts](#key-concepts)
+- [Creating an Engine](#creating-an-engine)
+  - [A Note About Rejection Policies](#a-note-about-rejection-policies)
+- [Creating and Running Tasks](#creating-and-running-tasks)
+  - [Transforming Tasks](#transforming-tasks)
+  - [Composing Tasks](#composing-tasks)
+    - [Parallel Composition](#parallel-composition)
+    - [Sequential Composition](#sequential-composition)
+  - [A comprehensive example](#a-comprehensive-example)
+- [Handling Errors](#handling-errors)
+- [Using Timeouts](#using-timeouts)
+- [Cancelling](#cancelling)
+  - [Automatic Cancellation](#automatic-cancellation)
+- [Retrying](#retrying)
+  - [Retry Examples](#retry-examples)
+  - [Error classification](#error-classification)
+  - [Termination policies](#termination-policies)
+  - [Backoff policies](#backoff-policies)
+- [Tracing](#tracing)
+- [Execution monitoring](#execution-monitoring)
+  - [How does it work](#how-does-it-work)
+  - [Logging configuration](#logging-configuration)
+  - [Example log entry](#example-log-entry)
+- [Unit Testing](#unit-testing)
+- [Integrating with ParSeq](#integrating-with-parseq)
+  - [Integrating Asynchronous API](#integrating-asynchronous-api)
+  - [Integrating Blocking API](#integrating-blocking-api)
+  - [Integrating CompletionStage](#integrating-completionstage)
 
 ---
 
@@ -107,7 +110,7 @@ The Task interface contains multiple methods to create a task. Not all of them a
 
 New tasks will also be created by [transforming](#transforming-tasks) and [composing](#composing-tasks) existing tasks.
 
-Few words about ParSeq API: most of the methods that create new tasks have version that accept task description. We recommend to give short, clear description to every task. It provides great value when it comes to debugging and troubleshooting using ParSeq's [tracing](#tracing) mechanisms.
+**Few words about ParSeq API**: most of the methods that create new tasks have version that accept task description. We recommend to give short, clear description to every task. It provides great value when it comes to debugging and troubleshooting using ParSeq's [tracing](#tracing) mechanisms.
 
 Almost every method on ParSeq `Task` interface creates a new instance of a `Task` that may refer to the task used to create it e.g. sub-task might depend on original task's result and cause the sub-task to run when executed by an engine.
 
@@ -122,7 +125,7 @@ Examples of other APIs that creates transforming task or creates composition tas
 | -------- | ----------- |
 | Transformation: e.g. .map() .transform() .flatMap() | Create another task to transform value of previous task.
 | Composition Sequential: e.g. .andThen()  Tasks.seq() | The successor task begins after predecessor task finish
-| Composition Parallel: e.g. Task.par() | Tasks will begin in parallel. Please note this is not tasks running in parallel. Tasks run by Task.par() are essentially concurrent tasks.
+| Composition Parallel: e.g. Task.par() | Tasks will begin in parallel. Please note this is not tasks running in parallel. Tasks run by Task.par() are essentially concurrent tasks, see [Exeuction Model Introduction](./Execution-Model-Introduction.md) about difference between "concurrent" and "parallel".
 
 <a name="transforming-tasks"></a>
 ### [Transforming Tasks](#toc)
@@ -203,7 +206,7 @@ In the example above `contents` task always completes successfully returning con
 Many tasks are composed of other tasks that are run sequentially or in parallel.
 
 <a name="parallel-composition"></a>
-### [Parallel Composition](#toc)
+#### [Parallel Composition](#toc)
 
 Suppose we want to get `String` consisting of the content types of a few different pages fetched in parallel.
 First, let's create a helper method that returns a task responsible for fetching content type for a URL.
@@ -240,7 +243,7 @@ Bing: text/html; charset=utf-8
 ```
 
 <a name="sequential-composition"></a>
-### [Sequential Composition](#toc)
+#### [Sequential Composition](#toc)
 
 We talk about sequential composition when we need to run tasks sequentially.
 
@@ -265,7 +268,7 @@ In many situations second task directly depends on a result of first task. Let's
 
  **Please note** there are two `andThen()` methods. They have **different behaviors**. [One takes Task as a parameter](https://javadoc.io/static/com.linkedin.parseq/parseq/4.0.1/com/linkedin/parseq/Task.html#andThen-java.lang.String-com.linkedin.parseq.Task-) which is the same as the example above. Another one [takes Consumer as a parameter](https://javadoc.io/static/com.linkedin.parseq/parseq/4.0.1/com/linkedin/parseq/Task.html#andThen-com.linkedin.parseq.function.Consumer1-), and has been explained in the "Transforming Tasks" section, that if first task fails then consumer will **not** be called and failure will be propagated to task returned by this method. 
 
-**A comprehensive example**
+### A comprehensive example
 
 Let's decompose this problem into smaller pieces. First we'll need tasks to fetch data given a URL. We need a version that treats contents as a `String` to fetch web page contents and one that treats contents as a binary data - for the image:
 
